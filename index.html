@@ -26,7 +26,7 @@
 :root[data-bg=dusk]{--bg:#2b2420;--fg:#dccbb2;--mut:#9d8d78;--card:#3a312b;--line:#dccbb226;--acc:#d9955f;--glass:#40362fea;color-scheme:dark}
 :root[data-bg=night]{--bg:#1c1b1a;--fg:#d6d3ca;--mut:#908d84;--card:#2a2927;--line:#d6d3ca22;--acc:#d97757;--glass:#302f2cea;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html,body{height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--ui)}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -38,7 +38,8 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .dot{width:34px;height:34px;border-radius:50%;border:1px solid #8886}
 .dot[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
 .note{color:var(--mut);font-size:13px;margin:0}
-#lib{max-width:640px;margin:0 auto;padding-block:calc(8px + var(--sat,0px)) 48px}
+#lib{max-width:640px;height:100%;margin:0 auto;padding-block:calc(8px + var(--sat,0px)) 48px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#lib::-webkit-scrollbar{display:none}
 #bar{display:flex;justify-content:flex-end;gap:4px;padding:6px 10px 10px}
 #bar button{width:44px;height:44px;display:grid;place-items:center}
 #bar svg,.ico{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -60,7 +61,7 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .pct span{min-width:58px;padding:5px 10px;border-radius:999px;background:var(--card)}
 .empty{padding:28px 18px}
 
-#reader{position:fixed;inset:0;background:var(--bg);overflow:hidden;z-index:2}
+#reader{position:relative;height:100%;background:var(--bg);overflow:hidden}
 #view{position:absolute;overflow:hidden;touch-action:pinch-zoom}
 #flow{height:100%;column-fill:auto;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 #view.scroll{touch-action:pan-y pinch-zoom;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -157,7 +158,7 @@ const FONTS={lit:['Literata','"Literata",Georgia,serif'],ny:['New York','ui-seri
 let cfg={bg:matchMedia('(prefers-color-scheme: dark)').matches?'night':'ink',font:'lit',size:19,lead:1.5,side:26,vert:48,mode:'pages',orig:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
 if(!cfg.v3){cfg.v3=1;if(cfg.bg==='claude')cfg.bg='ink'}
-const BUILD='18 Dec 13:30, normal status bar';
+const BUILD='18 Dec 14:10, inner scrolling';
 const saveCfg=()=>{try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}};
 
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)};
