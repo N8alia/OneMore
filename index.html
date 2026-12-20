@@ -5,11 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="OneMore">
-<meta name="theme-color" content="#d8dbd5">
 <link rel="apple-touch-icon" sizes="180x180" href="onemore-icon-v3.png">
 <link rel="icon" type="image/png" href="onemore-icon-v3.png">
-<script>try{var c=localStorage.getItem('stripBg');if(c){document.querySelector('meta[name=theme-color]').content=c;document.documentElement.style.backgroundColor=c}}catch(e){}</script>
-<style>:root{--sat:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 </head>
 <body>
 <title>OneMore</title>
@@ -27,7 +25,7 @@
 :root[data-bg=dusk]{--bg:#2b2420;--fg:#dccbb2;--mut:#9d8d78;--card:#3a312b;--line:#dccbb226;--acc:#d9955f;--glass:#40362fea;color-scheme:dark}
 :root[data-bg=night]{--bg:#1c1b1a;--fg:#d6d3ca;--mut:#908d84;--card:#2a2927;--line:#d6d3ca22;--acc:#d97757;--glass:#302f2cea;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden}
+html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--ui)}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -39,9 +37,8 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .dot{width:34px;height:34px;border-radius:50%;border:1px solid #8886}
 .dot[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
 .note{color:var(--mut);font-size:13px;margin:0}
-#lib{max-width:640px;height:100%;margin:0 auto;padding-block:var(--sat,0px) 48px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-#lib::-webkit-scrollbar{display:none}
-#bar{display:flex;justify-content:flex-end;gap:4px;padding:0 10px 10px}
+#lib{max-width:640px;margin:0 auto;padding-block:8px 48px}
+#bar{display:flex;justify-content:flex-end;gap:4px;padding:6px 10px 10px}
 #bar button{width:44px;height:44px;display:grid;place-items:center}
 #bar svg,.ico{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #find{margin:0 16px 10px;width:calc(100% - 32px)}
@@ -62,8 +59,7 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .pct span{min-width:58px;padding:5px 10px;border-radius:999px;background:var(--card)}
 .empty{padding:28px 18px}
 
-#reader{position:relative;height:100%;background:var(--bg);overflow:hidden}
-#topfix{position:fixed;top:0;left:0;right:0;height:calc(var(--sat,0px) + var(--cover,6px));background:var(--sbg,var(--bg));z-index:6;pointer-events:none}
+#reader{position:fixed;inset:0;background:var(--bg);overflow:hidden;z-index:2}
 #view{position:absolute;overflow:hidden;touch-action:pinch-zoom}
 #flow{height:100%;column-fill:auto;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 #view.scroll{touch-action:pan-y pinch-zoom;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -124,7 +120,6 @@ textarea.field{min-height:84px;resize:vertical}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:9;background:var(--fg);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center}
 </style>
 
-<div id="topfix"></div>
 <main id="lib">
   <div id="bar">
     <button id="bLast" aria-label="Continue reading"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-9-1.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14c-4-.5-7 0-9 1.5zM12 6v14"/></svg></button>
@@ -171,7 +166,7 @@ const FONTS={lit:['Literata','"Literata",Georgia,serif'],ny:['New York','ui-seri
 let cfg={bg:matchMedia('(prefers-color-scheme: dark)').matches?'night':'ink',font:'lit',size:19,lead:1.5,side:26,vert:48,mode:'pages',orig:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
 if(!cfg.v3){cfg.v3=1;if(cfg.bg==='claude')cfg.bg='ink'}
-const BUILD='20 Dec 20:40, adjustable strip';
+const BUILD='20 Dec 21:40, night head';
 const saveCfg=()=>{try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}};
 
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)};
@@ -576,8 +571,8 @@ const shut=()=>{
   $('#veil').hidden=true;applyBg();
   /* iOS only picks the strip colour when a page loads, so a theme changed inside a book needs one quick reload */
   if(bgDirty){bgDirty=false;saveCfg();
-    if(B){clearTimeout(saveT);put(B).then(()=>{try{sessionStorage.setItem('reopen',B.id)}catch(e){}location.reload()})}else location.reload();
-    return}
+    if(B){clearTimeout(saveT);put(B).then(()=>{try{sessionStorage.setItem('reopen',B.id)}catch(e){}location.reload()});return}
+  }
   bgDirty=false;
 };
 $('#veil').onclick=e=>{if(e.target.id==='veil'&&Date.now()-veilAt>500)shut()};
@@ -601,7 +596,7 @@ function themeBlock(){
 }
 const hexLum=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
 /* colours are set on the root, so the strip under the clock always follows the page */
-let abT,stripSet=false;const applyBg=(again)=>{
+let abT;const applyBg=(again)=>{
   const st=root.style,V=['--bg','--fg','--mut','--card','--line','--glass','--acc'];let c;
   if(cfg.custom&&cfg.cbg&&cfg.ctx){
     const b=cfg.cbg,f=cfg.ctx;c=b;root.dataset.bg='custom';
@@ -612,11 +607,6 @@ let abT,stripSet=false;const applyBg=(again)=>{
     st.setProperty('--glass',`color-mix(in srgb,${b} 92%,transparent)`);
     st.colorScheme=hexLum(b)<.3?'dark':'light';
   }else{V.forEach(k=>st.removeProperty(k));st.colorScheme='';root.dataset.bg=cfg.bg;c=BGS.find(b=>b[0]===cfg.bg)[2]}
-  st.backgroundColor=c;st.setProperty('--cover',(cfg.cover??6)+'px');
-  /* the strip keeps the colour iOS painted at load until the next reload, so it never shows as a second band */
-  if(!stripSet){stripSet=true;st.setProperty('--sbg',c)}
-  try{localStorage.setItem('stripBg',c)}catch(e){}
-  document.querySelector('meta[name=theme-color]')?.remove();document.head.append(el('meta',{name:'theme-color',content:c}));
   if(again!==true){clearTimeout(abT);abT=setTimeout(()=>applyBg(true),600)}};
 $('#mSet').onclick=()=>{
   ui(false);
@@ -628,7 +618,7 @@ $('#mSet').onclick=()=>{
   orig.onchange=()=>{cfg.orig=orig.checked;saveCfg();render(B.pos.f)};
   sheet('Themes & Settings',themeBlock(),el('label',{className:'line'},el('span',{textContent:'Original book formatting'}),orig),font,
     slider('Text size','size',14,30,1),slider('Line spacing','lead',1.2,2,.05),
-    slider('Side margins','side',12,80,2),slider('Top and bottom margins','vert',20,140,4),coverRow(),speedRow(),el('p',{className:'note',textContent:'OneMore build: '+BUILD}));
+    slider('Side margins','side',12,80,2),slider('Top and bottom margins','vert',20,140,4),speedRow(),el('p',{className:'note',textContent:'OneMore build: '+BUILD}));
   $('#veil').style.background='transparent';
 };
 function item(text,sub,fn){const b=el('button',{className:'li'},el('span',{textContent:text}),el('small',{textContent:sub||''}));b.onclick=fn;return b}
@@ -677,11 +667,6 @@ function track(){
   const cpm=d/dt*60;
   if(cpm>=150&&cpm<=7000){const r=cfg.rs||(cfg.rs={c:0,s:0});r.c+=d;r.s+=dt;if(r.s>20000){r.c/=2;r.s/=2}clearTimeout(scT);scT=setTimeout(saveCfg,3000)}
   tr={abs:a,t:now};
-}
-function coverRow(){
-  const i=el('input',{type:'range',id:'s-cover',min:0,max:12,step:1,value:cfg.cover??6,ariaLabel:'Strip under the clock'});
-  i.oninput=()=>{cfg.cover=+i.value;saveCfg();root.style.setProperty('--cover',cfg.cover+'px')};
-  return el('div',{},el('div',{className:'line'},el('span',{textContent:'Strip under the clock'}),i),el('p',{className:'hint',textContent:'Hides the soft blur iOS draws under the clock. Lower it until the blur shows, then raise it one step.'}));
 }
 function speedRow(){
   const txt=()=>cfg.rs&&cfg.rs.c>=4000?'Your pace: about '+Math.round(speed()/6)+' words a minute':'Learning your pace. Read a few more pages.';
