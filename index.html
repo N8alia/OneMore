@@ -62,7 +62,7 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .empty{padding:28px 18px}
 
 #reader{position:relative;height:100%;background:var(--bg);overflow:hidden}
-#topfix{position:fixed;top:0;left:0;right:0;height:var(--sat,0px);background:var(--bg);z-index:6;pointer-events:none}
+#topfix{position:fixed;top:0;left:0;right:0;height:calc(var(--sat,0px) + 6px);background:var(--bg);z-index:6;pointer-events:none}
 #view{position:absolute;overflow:hidden;touch-action:pinch-zoom}
 #flow{height:100%;column-fill:auto;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 #view.scroll{touch-action:pan-y pinch-zoom;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -170,7 +170,7 @@ const FONTS={lit:['Literata','"Literata",Georgia,serif'],ny:['New York','ui-seri
 let cfg={bg:matchMedia('(prefers-color-scheme: dark)').matches?'night':'ink',font:'lit',size:19,lead:1.5,side:26,vert:48,mode:'pages',orig:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
 if(!cfg.v3){cfg.v3=1;if(cfg.bg==='claude')cfg.bg='ink'}
-const BUILD='20 Dec 19:10, notes, solid strip';
+const BUILD='20 Dec 19:40, solid strip +6';
 const saveCfg=()=>{try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}};
 
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)};
