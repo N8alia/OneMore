@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#d8dbd5">
 <link rel="apple-touch-icon" sizes="180x180" href="onemore-icon-v3.png">
 <link rel="icon" type="image/png" href="onemore-icon-v3.png">
+<script>try{var c=localStorage.getItem('stripBg');if(c){document.querySelector('meta[name=theme-color]').content=c;document.documentElement.style.backgroundColor=c}}catch(e){}</script>
 <style>:root{--sat:env(safe-area-inset-top,0px)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 </head>
 <body>
@@ -62,7 +63,7 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .empty{padding:28px 18px}
 
 #reader{position:relative;height:100%;background:var(--bg);overflow:hidden}
-#topfix{position:fixed;top:0;left:0;right:0;height:calc(var(--sat,0px) + 6px);background:var(--bg);z-index:6;pointer-events:none}
+#topfix{position:fixed;top:0;left:0;right:0;height:calc(var(--sat,0px) + 6px);background:var(--sbg,var(--bg));z-index:6;pointer-events:none}
 #view{position:absolute;overflow:hidden;touch-action:pinch-zoom}
 #flow{height:100%;column-fill:auto;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 #view.scroll{touch-action:pan-y pinch-zoom;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -170,7 +171,7 @@ const FONTS={lit:['Literata','"Literata",Georgia,serif'],ny:['New York','ui-seri
 let cfg={bg:matchMedia('(prefers-color-scheme: dark)').matches?'night':'ink',font:'lit',size:19,lead:1.5,side:26,vert:48,mode:'pages',orig:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
 if(!cfg.v3){cfg.v3=1;if(cfg.bg==='claude')cfg.bg='ink'}
-const BUILD='20 Dec 19:40, solid strip +6';
+const BUILD='20 Dec 20:10, strip colour at load';
 const saveCfg=()=>{try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}};
 
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)};
@@ -574,7 +575,9 @@ let bgDirty=false;
 const shut=()=>{
   $('#veil').hidden=true;applyBg();
   /* iOS only picks the strip colour when a page loads, so a theme changed inside a book needs one quick reload */
-  if(bgDirty&&B){bgDirty=false;clearTimeout(saveT);saveCfg();put(B).then(()=>{try{sessionStorage.setItem('reopen',B.id)}catch(e){}location.reload()});return}
+  if(bgDirty){bgDirty=false;saveCfg();
+    if(B){clearTimeout(saveT);put(B).then(()=>{try{sessionStorage.setItem('reopen',B.id)}catch(e){}location.reload()})}else location.reload();
+    return}
   bgDirty=false;
 };
 $('#veil').onclick=e=>{if(e.target.id==='veil'&&Date.now()-veilAt>500)shut()};
@@ -598,7 +601,7 @@ function themeBlock(){
 }
 const hexLum=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
 /* colours are set on the root, so the strip under the clock always follows the page */
-let abT;const applyBg=(again)=>{
+let abT,stripSet=false;const applyBg=(again)=>{
   const st=root.style,V=['--bg','--fg','--mut','--card','--line','--glass','--acc'];let c;
   if(cfg.custom&&cfg.cbg&&cfg.ctx){
     const b=cfg.cbg,f=cfg.ctx;c=b;root.dataset.bg='custom';
@@ -610,6 +613,9 @@ let abT;const applyBg=(again)=>{
     st.colorScheme=hexLum(b)<.3?'dark':'light';
   }else{V.forEach(k=>st.removeProperty(k));st.colorScheme='';root.dataset.bg=cfg.bg;c=BGS.find(b=>b[0]===cfg.bg)[2]}
   st.backgroundColor=c;
+  /* the strip keeps the colour iOS painted at load until the next reload, so it never shows as a second band */
+  if(!stripSet){stripSet=true;st.setProperty('--sbg',c)}
+  try{localStorage.setItem('stripBg',c)}catch(e){}
   document.querySelector('meta[name=theme-color]')?.remove();document.head.append(el('meta',{name:'theme-color',content:c}));
   if(again!==true){clearTimeout(abT);abT=setTimeout(()=>applyBg(true),600)}};
 $('#mSet').onclick=()=>{
