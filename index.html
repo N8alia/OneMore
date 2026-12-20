@@ -62,7 +62,7 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .empty{padding:28px 18px}
 
 #reader{position:relative;height:100%;background:var(--bg);overflow:hidden}
-#topfix{position:fixed;top:0;left:0;right:0;height:var(--sat,0px);background:var(--bg);z-index:6}
+#topfix{position:fixed;top:0;left:0;right:0;height:var(--sat,0px);background:var(--bg);z-index:6;pointer-events:none}
 #view{position:absolute;overflow:hidden;touch-action:pinch-zoom}
 #flow{height:100%;column-fill:auto;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 #view.scroll{touch-action:pan-y pinch-zoom;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -109,7 +109,7 @@ textarea.field{min-height:84px;resize:vertical}
 .pill input{width:100%;accent-color:var(--acc)}
 .pill[aria-pressed=true] svg{fill:var(--acc);stroke:var(--acc)}
 
-#veil{position:fixed;inset:var(--sat,0px) 0 0 0;background:#0006;z-index:5;display:flex;align-items:flex-end;justify-content:center}
+#veil{position:fixed;inset:0;background:#0006;z-index:5;display:flex;align-items:flex-end;justify-content:center}
 #sheet{background:var(--bg);width:100%;max-width:560px;max-height:85%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;flex-direction:column;gap:14px}
 .sh{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .sh h2{font:600 22px var(--head);margin:0}
@@ -170,7 +170,7 @@ const FONTS={lit:['Literata','"Literata",Georgia,serif'],ny:['New York','ui-seri
 let cfg={bg:matchMedia('(prefers-color-scheme: dark)').matches?'night':'ink',font:'lit',size:19,lead:1.5,side:26,vert:48,mode:'pages',orig:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
 if(!cfg.v3){cfg.v3=1;if(cfg.bg==='claude')cfg.bg='ink'}
-const BUILD='20 Dec 18:30, notes';
+const BUILD='20 Dec 19:10, notes, solid strip';
 const saveCfg=()=>{try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}};
 
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)};
@@ -570,11 +570,17 @@ function sheet(title,...body){
   $('#sheet').replaceChildren(el('div',{className:'sh'},el('h2',{textContent:title}),x),...body);$('#veil').hidden=false;veilAt=Date.now();
 }
 let veilAt=0;
-const shut=()=>{$('#veil').hidden=true;applyBg();setTimeout(applyBg,250);setTimeout(applyBg,900)};
+let bgDirty=false;
+const shut=()=>{
+  $('#veil').hidden=true;applyBg();
+  /* iOS only picks the strip colour when a page loads, so a theme changed inside a book needs one quick reload */
+  if(bgDirty&&B){bgDirty=false;clearTimeout(saveT);saveCfg();put(B).then(()=>{try{sessionStorage.setItem('reopen',B.id)}catch(e){}location.reload()});return}
+  bgDirty=false;
+};
 $('#veil').onclick=e=>{if(e.target.id==='veil'&&Date.now()-veilAt>500)shut()};
 function dots(){
   return BGS.map(([k,n,c])=>{const d=el('button',{className:'dot',title:n,ariaLabel:'Background: '+n});d.style.background=c;d.setAttribute('aria-pressed',!cfg.custom&&cfg.bg===k);
-    d.onclick=()=>{cfg.bg=k;cfg.custom=false;applyBg();saveCfg();d.closest('.tb').replaceWith(themeBlock())};return d});
+    d.onclick=()=>{cfg.bg=k;cfg.custom=false;bgDirty=true;applyBg();saveCfg();d.closest('.tb').replaceWith(themeBlock())};return d});
 }
 const cur=k=>getComputedStyle(root).getPropertyValue(k).trim();
 const norm=h=>/^#[0-9a-f]{6}/i.test(h)?h.slice(0,7):'#ffffff';
@@ -584,7 +590,7 @@ function themeBlock(){
     const i=el('input',{type:'color',id,ariaLabel:label,value:norm(cfg.custom?cfg[key]:cur(prop))});
     i.style.cssText='width:48px;height:32px;padding:0;border:1px solid var(--line);border-radius:10px;background:none';
     i.oninput=()=>{if(!cfg.custom){cfg.cbg=norm(cur('--bg'));cfg.ctx=norm(cur('--fg'))}
-      cfg[key]=i.value;cfg.custom=true;applyBg();saveCfg();row.querySelectorAll('.dot').forEach(d=>d.setAttribute('aria-pressed',false))};
+      cfg[key]=i.value;cfg.custom=true;bgDirty=true;applyBg();saveCfg();row.querySelectorAll('.dot').forEach(d=>d.setAttribute('aria-pressed',false))};
     return el('label',{className:'line'},el('span',{textContent:label}),i)};
   box.append(row,pick('c-bg','Your background','cbg','--bg'),pick('c-fg','Your text colour','ctx','--fg'));
   box.style.cssText='display:flex;flex-direction:column;gap:14px';
@@ -604,7 +610,6 @@ let abT;const applyBg=(again)=>{
     st.colorScheme=hexLum(b)<.3?'dark':'light';
   }else{V.forEach(k=>st.removeProperty(k));st.colorScheme='';root.dataset.bg=cfg.bg;c=BGS.find(b=>b[0]===cfg.bg)[2]}
   st.backgroundColor=c;
-  {const o=$('#topfix');if(o)o.replaceWith(o.cloneNode())}
   document.querySelector('meta[name=theme-color]')?.remove();document.head.append(el('meta',{name:'theme-color',content:c}));
   if(again!==true){clearTimeout(abT);abT=setTimeout(()=>applyBg(true),600)}};
 $('#mSet').onclick=()=>{
@@ -811,6 +816,7 @@ She picked a thin green book from the shelf, turned to the first page and forgot
   const old=(await all()).find(b=>b.id==='demo');
   if(old&&old.title!=='Getting started'){const d=fromText(DEMO,'Getting started','book');d.id='demo';await put(d)}
   shelf();
+  try{const id=sessionStorage.getItem('reopen');if(id){sessionStorage.removeItem('reopen');const b=(await all()).find(x=>x.id===id);if(b)openBook(b)}}catch(e){}
 })();
 </script>
 
