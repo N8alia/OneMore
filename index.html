@@ -63,7 +63,7 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
 .empty{padding:28px 18px}
 
 #reader{position:relative;height:100%;background:var(--bg);overflow:hidden}
-#topfix{position:fixed;top:0;left:0;right:0;height:calc(var(--sat,0px) + 6px);background:var(--sbg,var(--bg));z-index:6;pointer-events:none}
+#topfix{position:fixed;top:0;left:0;right:0;height:calc(var(--sat,0px) + var(--cover,6px));background:var(--sbg,var(--bg));z-index:6;pointer-events:none}
 #view{position:absolute;overflow:hidden;touch-action:pinch-zoom}
 #flow{height:100%;column-fill:auto;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 #view.scroll{touch-action:pan-y pinch-zoom;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -171,7 +171,7 @@ const FONTS={lit:['Literata','"Literata",Georgia,serif'],ny:['New York','ui-seri
 let cfg={bg:matchMedia('(prefers-color-scheme: dark)').matches?'night':'ink',font:'lit',size:19,lead:1.5,side:26,vert:48,mode:'pages',orig:true};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg')||'{}'))}catch(e){}
 if(!cfg.v3){cfg.v3=1;if(cfg.bg==='claude')cfg.bg='ink'}
-const BUILD='20 Dec 20:10, strip colour at load';
+const BUILD='20 Dec 20:40, adjustable strip';
 const saveCfg=()=>{try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}};
 
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3500)};
@@ -612,7 +612,7 @@ let abT,stripSet=false;const applyBg=(again)=>{
     st.setProperty('--glass',`color-mix(in srgb,${b} 92%,transparent)`);
     st.colorScheme=hexLum(b)<.3?'dark':'light';
   }else{V.forEach(k=>st.removeProperty(k));st.colorScheme='';root.dataset.bg=cfg.bg;c=BGS.find(b=>b[0]===cfg.bg)[2]}
-  st.backgroundColor=c;
+  st.backgroundColor=c;st.setProperty('--cover',(cfg.cover??6)+'px');
   /* the strip keeps the colour iOS painted at load until the next reload, so it never shows as a second band */
   if(!stripSet){stripSet=true;st.setProperty('--sbg',c)}
   try{localStorage.setItem('stripBg',c)}catch(e){}
@@ -628,7 +628,7 @@ $('#mSet').onclick=()=>{
   orig.onchange=()=>{cfg.orig=orig.checked;saveCfg();render(B.pos.f)};
   sheet('Themes & Settings',themeBlock(),el('label',{className:'line'},el('span',{textContent:'Original book formatting'}),orig),font,
     slider('Text size','size',14,30,1),slider('Line spacing','lead',1.2,2,.05),
-    slider('Side margins','side',12,80,2),slider('Top and bottom margins','vert',20,140,4),speedRow(),el('p',{className:'note',textContent:'OneMore build: '+BUILD}));
+    slider('Side margins','side',12,80,2),slider('Top and bottom margins','vert',20,140,4),coverRow(),speedRow(),el('p',{className:'note',textContent:'OneMore build: '+BUILD}));
   $('#veil').style.background='transparent';
 };
 function item(text,sub,fn){const b=el('button',{className:'li'},el('span',{textContent:text}),el('small',{textContent:sub||''}));b.onclick=fn;return b}
@@ -677,6 +677,11 @@ function track(){
   const cpm=d/dt*60;
   if(cpm>=150&&cpm<=7000){const r=cfg.rs||(cfg.rs={c:0,s:0});r.c+=d;r.s+=dt;if(r.s>20000){r.c/=2;r.s/=2}clearTimeout(scT);scT=setTimeout(saveCfg,3000)}
   tr={abs:a,t:now};
+}
+function coverRow(){
+  const i=el('input',{type:'range',id:'s-cover',min:0,max:12,step:1,value:cfg.cover??6,ariaLabel:'Strip under the clock'});
+  i.oninput=()=>{cfg.cover=+i.value;saveCfg();root.style.setProperty('--cover',cfg.cover+'px')};
+  return el('div',{},el('div',{className:'line'},el('span',{textContent:'Strip under the clock'}),i),el('p',{className:'hint',textContent:'Hides the soft blur iOS draws under the clock. Lower it until the blur shows, then raise it one step.'}));
 }
 function speedRow(){
   const txt=()=>cfg.rs&&cfg.rs.c>=4000?'Your pace: about '+Math.round(speed()/6)+' words a minute':'Learning your pace. Read a few more pages.';
